@@ -138,6 +138,61 @@ class LoanTest {
         assertThrows(InvalidDateException.class, () -> loan.markReturned(null));
     }
 
+    // ---------- getOverdueDays ----------
+
+    @Test
+    void openLoanBeforeDueDateIsNotLate() {
+        Loan loan = newLoan();   // due Nov 22
+
+        assertEquals(0, loan.getOverdueDays(LocalDate.of(2026, 11, 15)));
+    }
+
+    @Test
+    void openLoanOnDueDateIsNotLate() {
+        Loan loan = newLoan();
+
+        assertEquals(0, loan.getOverdueDays(LocalDate.of(2026, 11, 22)));
+    }
+
+    @Test
+    void openLoanCountsDaysAfterDueDate() {
+        Loan loan = newLoan();
+
+        assertEquals(3, loan.getOverdueDays(LocalDate.of(2026, 11, 25)));
+    }
+
+    @Test
+    void returnedLoanCountsUntilReturnDate() {
+        Loan loan = newLoan();
+        loan.markReturned(LocalDate.of(2026, 11, 24));   // 2 days late
+
+        assertEquals(2, loan.getOverdueDays(LocalDate.of(2026, 12, 31)));
+    }
+
+    @Test
+    void overdueDaysWithoutDateThrows() {
+        Loan loan = newLoan();
+
+        InvalidDateException exception = assertThrows(
+                InvalidDateException.class,
+                () -> loan.getOverdueDays(null)
+        );
+
+        assertEquals("Date must not be null", exception.getMessage());
+    }
+
+    @Test
+    void overdueDaysBeforeBorrowDateThrows() {
+        Loan loan = newLoan();
+
+        InvalidDateException exception = assertThrows(
+                InvalidDateException.class,
+                () -> loan.getOverdueDays(LocalDate.of(2026, 10, 30))
+        );
+
+        assertEquals("Date 2026-10-30 is before borrow date 2026-11-01", exception.getMessage());
+    }
+
     // ---------- equals and toString ----------
 
     @Test

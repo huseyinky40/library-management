@@ -1,11 +1,13 @@
 package edu.library.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import edu.library.exception.BorrowLimitExceededException;
 import edu.library.exception.InvalidDateException;
 import edu.library.exception.ItemNotAvailableException;
 import edu.library.exception.OutstandingFineException;
+import edu.library.fine.FineCalculator;
 import edu.library.model.item.LibraryItem;
 import edu.library.model.loan.Loan;
 import edu.library.model.patron.Patron;
@@ -26,12 +28,15 @@ public class LendingService {
     private final ItemRepository items;
     private final PatronRepository patrons;
     private final LoanRepository loans;
+    private final FineCalculator fineCalculator;
     private int nextLoanNumber = 1;
 
-    public LendingService(ItemRepository items, PatronRepository patrons, LoanRepository loans) {
+    public LendingService(ItemRepository items, PatronRepository patrons,
+                          LoanRepository loans, FineCalculator fineCalculator) {
         this.items = Check.notNull(items, "Item repository");
         this.patrons = Check.notNull(patrons, "Patron repository");
         this.loans = Check.notNull(loans, "Loan repository");
+        this.fineCalculator = Check.notNull(fineCalculator, "Fine calculator");
     }
 
     /**
@@ -69,6 +74,7 @@ public class LendingService {
 
     /**
      * Takes an item back and closes its loan.
+     * If the item is late, the fine is added to the patron's unpaid fine.
      *
      * @return the closed loan
      */
@@ -77,6 +83,11 @@ public class LendingService {
 
         loan.markReturned(returnDate);
         loans.save(loan);
+
+        BigDecimal fine = fineCalculator.calculateFine(loan, returnDate);
+        if (fine.signum() > 0) {
+            loan.getPatron().addFine(fine);
+        }
         return loan;
     }
 

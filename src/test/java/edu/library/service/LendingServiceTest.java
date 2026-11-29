@@ -20,6 +20,7 @@ import edu.library.exception.LoanAlreadyReturnedException;
 import edu.library.exception.LoanNotFoundException;
 import edu.library.exception.OutstandingFineException;
 import edu.library.exception.PatronNotFoundException;
+import edu.library.fine.DailyFineCalculator;
 import edu.library.model.item.Book;
 import edu.library.model.item.Dvd;
 import edu.library.model.item.Magazine;
@@ -52,7 +53,7 @@ class LendingServiceTest {
         items = new InMemoryItemRepository();
         patrons = new InMemoryPatronRepository();
         loans = new InMemoryLoanRepository();
-        service = new LendingService(items, patrons, loans);
+        service = new LendingService(items, patrons, loans, new DailyFineCalculator());
 
         items.save(new Book("B-1", "Dune"));
         items.save(new Book("B-2", "Emma"));
@@ -208,6 +209,41 @@ class LendingServiceTest {
     }
 
     @Test
+    void returningOnTimeAddsNoFine() {
+        Loan loan = service.borrow("P-1", "B-1", NOV_1);   // due Nov 22
+
+        service.returnItem(loan.getId(), LocalDate.of(2026, 11, 22));
+
+        assertEquals(new BigDecimal("0.00"), student.getUnpaidFine());
+    }
+
+    @Test
+    void lateReturnAddsFineToStudent() {
+        Loan loan = service.borrow("P-1", "D-1", NOV_1);   // DVD, due Nov 8
+
+        service.returnItem(loan.getId(), LocalDate.of(2026, 11, 12));   // 4 days late
+
+        assertEquals(new BigDecimal("4.00"), student.getUnpaidFine());
+    }
+
+    @Test
+    void lateReturnAddsSmallerFineToFaculty() {
+        Loan loan = service.borrow("P-2", "D-1", NOV_1);   // DVD, due Nov 8
+
+        service.returnItem(loan.getId(), LocalDate.of(2026, 11, 12));   // 4 days late
+
+        assertEquals(new BigDecimal("2.00"), patrons.findById("P-2").getUnpaidFine());
+    }
+
+    @Test
+    void studentWithLateFineCannotBorrowUntilPaid() {
+        Loan loan = service.borrow("P-1", "D-1", NOV_1);
+        service.returnItem(loan.getId(), LocalDate.of(2026, 11, 12));
+
+        assertThrows(OutstandingFineException.class, () -> service.borrow("P-1", "B-1", NOV_10));
+    }
+
+    @Test
     void returningUnknownLoanThrows() {
         assertThrows(LoanNotFoundException.class, () -> service.returnItem("L-9", NOV_10));
     }
@@ -233,9 +269,19 @@ class LendingServiceTest {
     void serviceWithoutRepositoryCannotBeCreated() {
         InvalidInputException exception = assertThrows(
                 InvalidInputException.class,
-                () -> new LendingService(items, patrons, null)
+                () -> new LendingService(items, patrons, null, new DailyFineCalculator())
         );
 
         assertEquals("Loan repository must not be null", exception.getMessage());
+    }
+
+    @Test
+    void serviceWithoutFineCalculatorCannotBeCreated() {
+        InvalidInputException exception = assertThrows(
+                InvalidInputException.class,
+                () -> new LendingService(items, patrons, loans, null)
+        );
+
+        assertEquals("Fine calculator must not be null", exception.getMessage());
     }
 }

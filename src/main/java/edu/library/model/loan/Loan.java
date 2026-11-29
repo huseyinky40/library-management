@@ -1,6 +1,7 @@
 package edu.library.model.loan;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -54,6 +55,28 @@ public class Loan {
 
     public boolean isReturned() {
         return returnDate != null;
+    }
+
+    /**
+     * How many days late the item is.
+     *
+     * If the item is returned, we count until the return date.
+     * If it is still on loan, we count until the given date.
+     * An item that is not late gives 0.
+     *
+     * @param asOf the day we are checking on (used only while the item is on loan)
+     */
+    public long getOverdueDays(LocalDate asOf) {
+        if (asOf == null) {
+            throw new InvalidDateException("Date must not be null");
+        }
+        if (asOf.isBefore(borrowDate)) {
+            throw new InvalidDateException("Date " + asOf + " is before borrow date " + borrowDate);
+        }
+
+        LocalDate lastDay = isReturned() ? returnDate : asOf;
+        long daysLate = ChronoUnit.DAYS.between(dueDate, lastDay);
+        return Math.max(daysLate, 0);   // returned early or on time: not late
     }
 
     // ---------- getters ----------
