@@ -1,5 +1,7 @@
 # Library Management — Advanced OOP Final Project
 
+[![Tests](https://github.com/huseyinky40/library-management/actions/workflows/tests.yml/badge.svg)](https://github.com/huseyinky40/library-management/actions/workflows/tests.yml)
+
 A small library lending system written as plain Java classes and JUnit 5 tests.
 There is no `main` method and no user interface: **the unit tests are the only way the code runs.**
 
@@ -71,6 +73,9 @@ Tests plus a coverage report (JaCoCo), written to `target/site/jacoco/index.html
 ```bash
 ./mvnw verify
 ```
+
+GitHub Actions runs `./mvnw verify` on every push (see `.github/workflows/tests.yml`).
+The coverage report of each run can be downloaded from the run page as `coverage-report`.
 
 ## Project layout
 
