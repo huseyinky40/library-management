@@ -12,7 +12,10 @@ target/
 # OS
 .DS_Store
 
-# Assignment brief and report drafts (submitted on UZEM, not GitHub)
+# Assignment brief and Word lock files
 *.pdf
 *.docx
 ~$*
+
+# The final report is kept in the repository
+!Advanced OOP Final Report - Huseyin Kaya.docx

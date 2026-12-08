@@ -56,6 +56,7 @@ When an operation is not allowed, the code throws one of its own exceptions
 | Facade | `Library` hides the four services behind one class |
 
 The class diagram is in [docs/class-diagram.md](docs/class-diagram.md).
+The final report is [Advanced OOP Final Report - Huseyin Kaya.docx](Advanced%20OOP%20Final%20Report%20-%20Huseyin%20Kaya.docx).
 
 ## Requirements
 
